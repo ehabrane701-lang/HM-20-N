@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ehab-vps-bot
+    env: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: python app.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: EHAB_BOT_TOKEN
+        sync: false
+      - key: EHAB_ADMIN_ID
+        value: "5603553783"

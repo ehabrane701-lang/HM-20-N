@@ -1,0 +1,2169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>EHAB VPS — لوحة التحكم والاستضافة والبوت</title>
+
+  <link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com)" />
+  <link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com)" crossorigin />
+  <link rel="stylesheet" href="[https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@400;600;700;800;900&display=swap](https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@400;600;700;800;900&display=swap)" />
+
+  <script src="[https://cdn.tailwindcss.com](https://cdn.tailwindcss.com)"></script>
+  <script src="[https://telegram.org/js/telegram-web-app.js](https://telegram.org/js/telegram-web-app.js)"></script>
+  <script src="[https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js](https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs/loader.min.js)"></script>
+
+  <style>
+    :root {
+      --bg: #090909;
+      --panel: #121212;
+      --panel2: #181818;
+      --border: #292929;
+      --text: #eeeeee;
+      --muted: #8b8b8b;
+      --accent: #e63946;
+      --accent2: #9f1729;
+      --burgundy: #e63946;
+      --royal-blue: #38bdf8;
+      --hover: #222222;
+      --shadow: rgba(0, 0, 0, 0.55);
+      --ok: #4ade80;
+      --warn: #facc15;
+      --danger: #ef4444;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    body.light-mode,
+    html.light-mode {
+      --bg: #f1f5fb;
+      --panel: #ffffff;
+      --panel2: #eef2f7;
+      --border: rgba(15, 44, 89, 0.14);
+      --text: #0b1f3a;
+      --muted: #475569;
+      --accent: #800020;
+      --accent2: #1d4ed8;
+      --burgundy: #800020;
+      --royal-blue: #0f3d7a;
+      --hover: #e2e8f0;
+      --shadow: rgba(11, 31, 58, 0.1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden;
+      position: fixed; overscroll-behavior: none; background: var(--bg); color: var(--text);
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; font-size: 14px;
+    }
+
+    @supports (height: 100dvh) { html, body { height: 100dvh; } }
+
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; border: 0; background: none; }
+    .mono { font-family: "JetBrains Mono", "IBM Plex Mono", ui-monospace, Consolas, monospace; direction: ltr; }
+
+    .page-screen {
+      position: fixed; inset: 0;
+      padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left); padding-right: var(--safe-right);
+      background: var(--bg); display: none; flex-direction: column; overflow: hidden; z-index: 20;
+    }
+    .page-screen.active { display: flex; }
+
+    .auth-wrap {
+      flex: 1; overflow-y: auto; display: flex; align-items: center; justify-content: center;
+      padding: 20px 16px;
+      background:
+        radial-gradient(circle at 80% 15%, rgba(230, 57, 70, 0.14), transparent 38%),
+        radial-gradient(circle at 15% 85%, rgba(56, 189, 248, 0.09), transparent 40%),
+        var(--bg);
+    }
+
+    .auth-card {
+      width: 100%; max-width: 450px; background: var(--panel); border: 1px solid var(--border);
+      border-top: 4px solid var(--accent); border-radius: 18px; padding: 24px 20px;
+      box-shadow: 0 24px 60px var(--shadow);
+    }
+
+    .auth-brand { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .auth-logo { font-family: "Orbitron", sans-serif; font-weight: 900; font-size: 20px; letter-spacing: 2px; }
+    .auth-logo span { color: var(--accent); }
+    .auth-badge {
+      font-size: 11px; padding: 4px 10px; border-radius: 99px;
+      background: rgba(230, 57, 70, 0.14); color: var(--accent);
+      border: 1px solid rgba(230, 57, 70, 0.35); font-weight: 700;
+    }
+
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--panel2); padding: 4px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .auth-tab { padding: 8px 10px; border-radius: 7px; font-weight: 800; font-size: 13px; color: var(--muted); transition: all 0.15s; }
+    .auth-tab.active { background: var(--accent); color: #fff; }
+
+    .field-group { margin-bottom: 12px; }
+    .field-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+    .field-input, .field-select, .field-textarea {
+      width: 100%; background: var(--panel2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--text); outline: none; transition: border-color 0.15s;
+    }
+    .field-input:focus, .field-select:focus, .field-textarea:focus { border-color: var(--accent); }
+    .field-textarea { resize: vertical; min-height: 76px; }
+
+    .btn-primary-full {
+      width: 100%; background: var(--accent); color: #fff; font-weight: 800; font-size: 14px;
+      padding: 11px 14px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn-primary-full:hover { opacity: 0.92; }
+    .btn-primary-full:active { transform: scale(0.99); }
+
+    .app-shell { display: none; height: 100%; width: 100%; flex-direction: column; overflow: hidden; }
+    .app-shell.active { display: flex; }
+
+    .topbar {
+      height: 52px; flex-shrink: 0; background: var(--panel); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; z-index: 15;
+    }
+    .topbar-right, .topbar-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-title { font-family: "Orbitron", sans-serif; font-weight: 800; font-size: 15px; letter-spacing: 1.5px; white-space: nowrap; }
+    .brand-title span { color: var(--accent); }
+
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--panel2);
+      border: 1px solid var(--border); border-radius: 99px; padding: 4px 10px;
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .user-chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .user-chip .bal { color: var(--ok); font-family: "JetBrains Mono", monospace; font-weight: 800; }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--panel2); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text); flex-shrink: 0;
+    }
+    .icon-btn:hover { background: var(--hover); border-color: var(--accent); }
+
+    .desktop-nav {
+      display: none; height: 42px; flex-shrink: 0; background: var(--panel);
+      border-bottom: 1px solid var(--border); padding: 0 12px; align-items: center; gap: 4px; overflow-x: auto;
+    }
+    @media (min-width: 768px) { .desktop-nav { display: flex; } }
+
+    .dnav-btn {
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .dnav-btn:hover { background: var(--hover); color: var(--text); }
+    .dnav-btn.active { background: rgba(230, 57, 70, 0.15); color: var(--accent); border: 1px solid rgba(230, 57, 70, 0.35); }
+
+    .mobile-nav {
+      display: flex; height: 56px; flex-shrink: 0; background: var(--panel); border-top: 1px solid var(--border);
+      padding-bottom: var(--safe-bottom); align-items: stretch; justify-content: space-around; z-index: 15;
+    }
+    @media (min-width: 768px) { .mobile-nav { display: none; } }
+
+    .mnav-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; font-size: 10px; font-weight: 700; color: var(--muted); padding: 4px 2px; min-width: 0;
+    }
+    .mnav-btn span.ico { font-size: 15px; line-height: 1; }
+    .mnav-btn.active { color: var(--accent); }
+
+    .main-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 12px 24px; }
+    @media (min-width: 768px) { .main-scroll { padding: 18px 22px 28px; } }
+
+    .container-max { max-width: 1260px; margin: 0 auto; width: 100%; }
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    .sec-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .sec-title { font-size: 18px; font-weight: 900; display: flex; align-items: center; gap: 8px; }
+    .sec-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    @media (min-width: 640px) { .stats-grid { grid-template-columns: repeat(4, 1fr); gap: 12px; } }
+
+    .stat-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 13px 14px; position: relative; overflow: hidden;
+    }
+    .stat-card::before { content: ""; position: absolute; top: 0; right: 0; left: 0; height: 3px; background: var(--accent); opacity: 0.75; }
+    .stat-label { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .stat-val { font-size: 20px; font-weight: 900; margin-top: 4px; font-family: "JetBrains Mono", monospace; }
+    .stat-hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .card-title { font-size: 14px; font-weight: 800; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 860px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
+
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @media (min-width: 720px) { .grid-3 { grid-template-columns: repeat(2, 1fr); } }
+    @media (min-width: 1080px) { .grid-3 { grid-template-columns: repeat(3, 1fr); } }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      border: 1px solid var(--border); background: var(--panel2); color: var(--text); transition: all 0.14s; white-space: nowrap;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-accent:hover { opacity: 0.9; }
+    .btn-ok { background: rgba(74, 222, 128, 0.14); border-color: rgba(74, 222, 128, 0.35); color: var(--ok); }
+    .btn-warn { background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.35); color: var(--warn); }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.4); color: #f87171; }
+    .btn-sm { padding: 5px 9px; font-size: 11px; border-radius: 7px; }
+
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 99px;
+      font-size: 11px; font-weight: 800; border: 1px solid var(--border); background: var(--panel2);
+    }
+    .badge-running { color: var(--ok); border-color: rgba(74, 222, 128, 0.35); background: rgba(74, 222, 128, 0.1); }
+    .badge-stopped { color: var(--muted); }
+    .badge-pro { color: #facc15; border-color: rgba(250, 204, 21, 0.4); background: rgba(250, 204, 21, 0.12); }
+
+    .srv-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .srv-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .srv-name { font-size: 15px; font-weight: 900; }
+    .srv-meta { font-size: 11px; color: var(--muted); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .srv-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 10px; border-top: 1px solid var(--border); }
+
+    .workspace-overlay {
+      position: fixed; inset: 0; z-index: 40; background: var(--bg);
+      padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left); padding-right: var(--safe-right);
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .workspace-overlay.active { display: flex; }
+
+    .ws-header {
+      min-height: 52px; background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    .ws-tabs {
+      display: flex; gap: 4px; background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 6px 12px; overflow-x: auto; flex-shrink: 0;
+    }
+    .ws-tab {
+      padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;
+      color: var(--muted); background: var(--panel2); border: 1px solid var(--border); white-space: nowrap;
+    }
+    .ws-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .ws-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+    .ws-pane { display: none; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+    .ws-pane.active { display: flex; }
+
+    .files-grid { display: grid; grid-template-columns: 1fr; gap: 10px; flex: 1; min-height: 0; }
+    @media (min-width: 820px) { .files-grid { grid-template-columns: 260px 1fr; } }
+
+    .file-tree {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; overflow-y: auto; max-height: 240px;
+    }
+    @media (min-width: 820px) { .file-tree { max-height: none; } }
+
+    .file-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 7px 8px; border-radius: 8px; font-size: 12px; cursor: pointer; border: 1px solid transparent;
+    }
+    .file-row:hover { background: var(--hover); }
+    .file-row.active { background: rgba(230, 57, 70, 0.14); border-color: rgba(230, 57, 70, 0.35); color: var(--accent); font-weight: 700; }
+
+    .editor-box {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 360px; flex: 1;
+    }
+    #monacoContainer { width: 100%; flex: 1; min-height: 260px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+
+    .console-box {
+      background: #050505; color: #d1fae5; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; font-family: "JetBrains Mono", monospace; font-size: 12px;
+      line-height: 1.55; overflow-y: auto; white-space: pre-wrap; word-break: break-word;
+      flex: 1; min-height: 240px; direction: ltr; text-align: left;
+    }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: var(--panel); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px 11px; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { background: var(--panel2); font-weight: 800; color: var(--muted); font-size: 11px; }
+    tr:last-child td { border-bottom: 0; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.72);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; box-shadow: 0 24px 60px var(--shadow);
+    }
+
+    .toast-box {
+      position: fixed; bottom: 70px; left: 50%; transform: translateX(-50%) translateY(20px);
+      z-index: 80; background: var(--panel2); color: var(--text); border: 1px solid var(--accent);
+      padding: 9px 16px; border-radius: 99px; font-size: 12px; font-weight: 800;
+      box-shadow: 0 12px 30px var(--shadow); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s; max-width: 92vw; text-align: center;
+    }
+    @media (min-width: 768px) { .toast-box { bottom: 22px; } }
+    .toast-box.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .empty-state {
+      text-align: center; padding: 32px 16px; color: var(--muted);
+      border: 1px dashed var(--border); border-radius: 14px; background: var(--panel);
+    }
+
+    .ai-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .ai-grid { grid-template-columns: 1fr 1fr; } }
+
+    .preview-frame-wrap {
+      border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      background: #0d1117; min-height: 320px; display: flex; flex-direction: column;
+    }
+    .preview-frame-bar {
+      background: var(--panel2); border-bottom: 1px solid var(--border);
+      padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 12px;
+    }
+    .preview-iframe { width: 100%; flex: 1; min-height: 290px; border: 0; background: #fff; }
+  </style>
+</head>
+<body>
+
+  <div id="authScreen" class="page-screen active">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="auth-logo">EHAB <span>VPS</span></div>
+          <div class="auth-badge">CLOUD &amp; BOT ENGINE</div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:0 0 14px;line-height:1.6;">
+          منصة إدارة وتشغيل الخوادم والبوتات وقواعد البيانات والمواقع — مربوطة مباشرة بقاعدة بيانات حية وسيرفر تشغيل حقيقي.
+        </p>
+
+        <div class="auth-tabs">
+          <button type="button" id="tabLoginBtn" class="auth-tab active" onclick="switchAuthTab('login')">تسجيل الدخول</button>
+          <button type="button" id="tabRegisterBtn" class="auth-tab" onclick="switchAuthTab('register')">إنشاء حساب جديد</button>
+        </div>
+
+        <form id="loginForm" onsubmit="handleLogin(event)">
+          <div class="field-group">
+            <label class="field-label">اسم المستخدم أو البريد الإلكتروني</label>
+            <input type="text" id="loginIdentifier" class="field-input" placeholder="ehab_user أو admin" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">كلمة المرور</label>
+            <input type="password" id="loginPassword" class="field-input" placeholder="••••••••" required />
+          </div>
+          <button type="submit" class="btn-primary-full" id="loginSubmitBtn">دخول إلى المنصة</button>
+        </form>
+
+        <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+          <div class="field-group">
+            <label class="field-label">اسم المستخدم</label>
+            <input type="text" id="regUsername" class="field-input" placeholder="مثال: ahmed_dev" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">البريد الإلكتروني</label>
+            <input type="email" id="regEmail" class="field-input" placeholder="name@example.com" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">كلمة المرور (6 أحرف على الأقل)</label>
+            <input type="password" id="regPassword" class="field-input" placeholder="••••••••" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">كود دعوة (اختياري)</label>
+            <input type="text" id="regInvite" class="field-input mono" placeholder="EHAB-INV-101" />
+          </div>
+          <button type="submit" class="btn-primary-full" id="registerSubmitBtn">إنشاء الحساب وبدء العمل</button>
+        </form>
+
+        <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);font-size:11px;color:var(--muted);line-height:1.7;">
+          <div>حساب مستخدم تجريبي: <span class="mono" style="color:var(--text);">ehab_user</span> / كلمة المرور: <span class="mono" style="color:var(--text);">User@12345</span></div>
+          <div>حساب المشرف: <span class="mono" style="color:var(--text);">admin</span> / كلمة المرور: <span class="mono" style="color:var(--text);">5603553783</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="appShell" class="app-shell">
+    <header class="topbar">
+      <div class="topbar-right">
+        <button type="button" class="icon-btn" title="تحديث البيانات" onclick="refreshAllData(true)">🔄</button>
+        <div class="brand-title">EHAB <span>VPS</span></div>
+        <div class="user-chip" id="topUserChip">
+          <span class="dot"></span>
+          <span id="topUsername">...</span>
+          <span>|</span>
+          <span class="bal" id="topBalance">€0.00</span>
+        </div>
+      </div>
+      <div class="topbar-left">
+        <button type="button" class="icon-btn" id="themeToggleBtn" title="تبديل السمة" onclick="toggleTheme()">🌙</button>
+        <button type="button" class="icon-btn" title="تسجيل الخروج" onclick="logoutUser()">🚪</button>
+      </div>
+    </header>
+
+    <nav class="desktop-nav">
+      <button type="button" class="dnav-btn active" data-sec="overview" onclick="navigateSection('overview')">📊 الرئيسية</button>
+      <button type="button" class="dnav-btn" data-sec="servers" onclick="navigateSection('servers')">🖥️ الخوادم</button>
+      <button type="button" class="dnav-btn" data-sec="databases" onclick="navigateSection('databases')">🗄️ قواعد البيانات</button>
+      <button type="button" class="dnav-btn" data-sec="billing" onclick="navigateSection('billing')">💳 الخطط والرصيد</button>
+      <button type="button" class="dnav-btn" data-sec="integrations" onclick="navigateSection('integrations')">🔌 التكاملات والذكاء</button>
+      <button type="button" class="dnav-btn" data-sec="websites" onclick="navigateSection('websites')">🌐 مواقع الويب</button>
+      <button type="button" class="dnav-btn" data-sec="support" onclick="navigateSection('support')">🎫 الدعم الفني</button>
+      <button type="button" class="dnav-btn" data-sec="account" onclick="navigateSection('account')">⚙️ الحساب</button>
+      <button type="button" class="dnav-btn" id="dnavAdminBtn" data-sec="admin" style="display:none;" onclick="navigateSection('admin')">🛡️ الإدارة</button>
+    </nav>
+
+    <main class="main-scroll">
+      <div class="container-max">
+
+        <section id="sec-overview" class="section-view active">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">📊 نظرة عامة على النظام</div>
+              <div class="sec-sub" id="welcomeSubtitle">مرحباً بك في لوحة التحكم الموحدة</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-accent" onclick="openCreateServerModal()">➕ إنشاء خادم جديد</button>
+              <button type="button" class="btn" onclick="openDepositModal()">💰 شحن الرصيد</button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">الخوادم النشطة</div>
+              <div class="stat-val" id="statActiveServers">0 / 0</div>
+              <div class="stat-hint" id="statPlanHint">الخطة الحالية: FREE</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">رصيد المحفظة</div>
+              <div class="stat-val" id="statBalance" style="color:var(--ok);">€0.00</div>
+              <div class="stat-hint">رصيد حقيقي في قاعدة البيانات</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">قواعد البيانات</div>
+              <div class="stat-val" id="statDatabases">0</div>
+              <div class="stat-hint">PostgreSQL / MySQL / Redis / Mongo</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">تذاكر الدعم المفتوحة</div>
+              <div class="stat-val" id="statOpenTickets">0</div>
+              <div class="stat-hint">متابعة فورية مع الإدارة</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>⚡ الخدمات والقوالب الجاهزة (تفعيل فوري)</span>
+              <span style="font-size:11px;color:var(--muted);">مرتبطة بالرصيد والحد المسموح</span>
+            </div>
+            <div id="catalogGrid" class="grid-3"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>🖥️ خوادمك الحالية</span>
+              <button type="button" class="btn btn-sm" onclick="navigateSection('servers')">عرض الكل</button>
+            </div>
+            <div id="overviewServersList" class="grid-3"></div>
+          </div>
+        </section>
+
+        <section id="sec-servers" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">🖥️ إدارة الخوادم والحاويات</div>
+              <div class="sec-sub">تشغيل وإيقاف وإعادة تشغيل وتحرير الملفات والكونسول المباشر</div>
+            </div>
+            <button type="button" class="btn btn-accent" onclick="openCreateServerModal()">➕ إنشاء خادم جديد</button>
+          </div>
+          <div id="serversListGrid" class="grid-3"></div>
+        </section>
+
+        <section id="sec-databases" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">🗄️ قواعد البيانات السحابية</div>
+              <div class="sec-sub">إنشاء وإدارة قواعد بيانات حقيقية مرتبطة بحسابك</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">➕ إنشاء قاعدة بيانات جديدة</div>
+            <form id="createDbForm" onsubmit="handleCreateDatabase(event)" class="grid-3" style="align-items:end;">
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label">محرك قاعدة البيانات</label>
+                <select id="dbEngineSelect" class="field-select">
+                  <option value="postgresql">PostgreSQL (منفذ 5432)</option>
+                  <option value="mysql">MySQL / MariaDB (منفذ 3306)</option>
+                  <option value="redis">Redis (منفذ 6379)</option>
+                  <option value="mongodb">MongoDB (منفذ 27017)</option>
+                </select>
+              </div>
+              <div class="field-group" style="margin-bottom:0;">
+                <label class="field-label">اسم قاعدة البيانات</label>
+                <input type="text" id="dbNameInput" class="field-input mono" placeholder="my_app_db" required />
+              </div>
+              <div>
+                <button type="submit" class="btn btn-accent" style="width:100%;">إنشاء قاعدة البيانات</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المحرك</th>
+                  <th>اسم القاعدة</th>
+                  <th>المستخدم</th>
+                  <th>كلمة المرور</th>
+                  <th>المنفذ</th>
+                  <th>الحالة</th>
+                  <th>إجراء</th>
+                </tr>
+              </thead>
+              <tbody id="databasesTableBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="sec-billing" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">💳 الخطط والرصيد والمعاملات</div>
+              <div class="sec-sub">إدارة رصيد المحفظة، المطالبات المجانية، ترقية الخطط، وسجل العمليات</div>
+            </div>
+            <button type="button" class="btn btn-accent" onclick="openDepositModal()">➕ شحن الرصيد</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">📦 الباقات والخطط المتاحة</div>
+              <div id="plansContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">🎁 المطالبات الإضافية والسعات</div>
+              <p style="font-size:12px;color:var(--muted);line-height:1.7;margin:0 0 12px;">
+                يمكنك المطالبة بفتحات خوادم إضافية مجانية لحسابك، أو استخدام كود الدعوة الخاص بك لزيادة السعة.
+              </p>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+                <button type="button" class="btn btn-ok" onclick="claimFreeSlot()">🎁 مطالبة بفتحة خادم مجانية (+1)</button>
+                <button type="button" class="btn" onclick="openDepositModal()">💵 إيداع رصيد في المحفظة</button>
+              </div>
+              <div style="background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;font-size:12px;">
+                <div style="color:var(--muted);margin-bottom:4px;">كود الدعوة الخاص بك:</div>
+                <div class="mono" id="userInviteCodeBox" style="font-size:14px;font-weight:800;color:var(--accent);">...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🧾 سجل المعاملات المالية</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>النوع</th>
+                    <th>المبلغ</th>
+                    <th>الوصف</th>
+                    <th>التاريخ</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <section id="sec-integrations" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">🔌 التكاملات والذكاء الاصطناعي</div>
+              <div class="sec-sub">ربط حساب GitHub ومزامنة المستودعات وضبط مزودي الذكاء الاصطناعي</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">🐙 ربط GitHub ومزامنة المستودعات</div>
+              <form id="githubForm" onsubmit="handleGithubSave(event)">
+                <div class="field-group">
+                  <label class="field-label">اسم مستخدم GitHub</label>
+                  <input type="text" id="ghUsernameInput" class="field-input mono" placeholder="octocat" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">رابط المستودع (Repository URL - اختياري للمزامنة)</label>
+                  <input type="text" id="ghRepoUrlInput" class="field-input mono" placeholder="[https://github.com/user/repo](https://github.com/user/repo)" />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">الخادم الهدف للمزامنة</label>
+                  <select id="ghTargetServerSelect" class="field-select"></select>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="submit" class="btn btn-accent">💾 حفظ ومزامنة GitHub</button>
+                  <button type="button" class="btn btn-danger" onclick="disconnectGithub()">قطع الاتصال</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-title">🤖 إعدادات مزودي الذكاء الاصطناعي</div>
+              <div id="aiProvidersGrid" class="ai-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="sec-websites" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">🌐 مواقع الويب والمسارات المخصصة</div>
+              <div class="sec-sub">إدارة طلبات المواقع والمسارات المولّدة ومعاينتها مباشرة</div>
+            </div>
+            <button type="button" class="btn btn-accent" onclick="orderService('web_custom_route', 'موقع ويب مخصص')">➕ إنشاء مسار موقع جديد (€3.00)</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">📋 طلبات المواقع والمسارات النشطة</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>رمز الطلب</th>
+                    <th>العنوان</th>
+                    <th>المسار</th>
+                    <th>الحالة</th>
+                    <th>معاينة</th>
+                  </tr>
+                </thead>
+                <tbody id="webOrdersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">👁️ معاينة حية للمسار المحدد</div>
+            <div class="preview-frame-wrap">
+              <div class="preview-frame-bar">
+                <span class="mono" id="webPreviewUrlLabel">/srv/demo-preview</span>
+                <button type="button" class="btn btn-sm" onclick="reloadWebPreview()">🔄 تحديث المعاينة</button>
+              </div>
+              <iframe id="webPreviewIframe" class="preview-iframe" src="/srv/demo-preview"></iframe>
+            </div>
+          </div>
+        </section>
+
+        <section id="sec-support" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">🎫 مركز الدعم الفني والتذاكر</div>
+              <div class="sec-sub">إرسال تذاكر الدعم ومتابعة ردود الإدارة</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">✉️ فتح تذكرة دعم جديدة</div>
+              <form id="createTicketForm" onsubmit="handleCreateTicket(event)">
+                <div class="field-group">
+                  <label class="field-label">عنوان التذكرة</label>
+                  <input type="text" id="ticketSubjectInput" class="field-input" placeholder="مثال: مساعدة في تشغيل بوت بايثون" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">الأولوية</label>
+                  <select id="ticketPriorityInput" class="field-select">
+                    <option value="normal">عادية</option>
+                    <option value="high">مرتفعة</option>
+                    <option value="urgent">عاجلة</option>
+                    <option value="low">منخفضة</option>
+                  </select>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">تفاصيل المشكلة أو الطلب</label>
+                  <textarea id="ticketMessageInput" class="field-textarea" placeholder="اشرح التفاصيل بوضوح..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-accent" style="width:100%;">إرسال التذكرة</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-title">📨 تذاكرك السابقة</div>
+              <div id="ticketsListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="sec-account" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">⚙️ إعدادات الحساب والأمان</div>
+              <div class="sec-sub">تحديث البريد الإلكتروني، السمة، ورمز الوصول API Token</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-title">👤 بيانات الملف الشخصي</div>
+              <form id="profileForm" onsubmit="handleUpdateProfile(event)">
+                <div class="field-group">
+                  <label class="field-label">اسم المستخدم</label>
+                  <input type="text" id="accUsernameInput" class="field-input" disabled />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">البريد الإلكتروني</label>
+                  <input type="email" id="accEmailInput" class="field-input" required />
+                </div>
+                <div class="field-group">
+                  <label class="field-label">السمة المفضلة</label>
+                  <select id="accThemeSelect" class="field-select">
+                    <option value="dark">الوضع الداكن (Dark)</option>
+                    <option value="light">الوضع الفاتح (Light)</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-accent">💾 حفظ التغييرات</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-title">🔑 رمز المصادقة (API Token)</div>
+              <p style="font-size:12px;color:var(--muted);line-height:1.7;">
+                يُستخدم هذا الرمز لمصادقة الجلسة والطلبات البرمجية المرتبطة بحسابك. احتفظ به بسرية.
+              </p>
+              <div class="field-group">
+                <input type="text" id="accApiTokenInput" class="field-input mono" readonly />
+              </div>
+              <button type="button" class="btn" onclick="copyApiToken()">📋 نسخ الرمز</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="sec-admin" class="section-view">
+          <div class="sec-header">
+            <div>
+              <div class="sec-title">🛡️ لوحة تحكم المشرف العام</div>
+              <div class="sec-sub">إدارة المستخدمين والأرصدة والخطط وحظر الخوادم والرد على التذاكر</div>
+            </div>
+            <button type="button" class="btn" onclick="loadAdminOverview()">🔄 تحديث بيانات الإدارة</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">👥 المستخدمون المسجلون</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>المستخدم</th>
+                    <th>الدور</th>
+                    <th>الخطة</th>
+                    <th>الرصيد (€)</th>
+                    <th>سعات إضافية</th>
+                    <th>الحالة</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUsersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🖥️ جميع خوادم المنصة</div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>الاسم</th>
+                    <th>المالك</th>
+                    <th>البيئة</th>
+                    <th>الحالة</th>
+                    <th>الحظر</th>
+                    <th>إجراء</th>
+                  </tr>
+                </thead>
+                <tbody id="adminServersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">🎫 تذاكر الدعم الواردة</div>
+            <div id="adminTicketsList" style="display:flex;flex-direction:column;gap:10px;"></div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <nav class="mobile-nav">
+      <button type="button" class="mnav-btn active" data-sec="overview" onclick="navigateSection('overview')"><span class="ico">📊</span><span>الرئيسية</span></button>
+      <button type="button" class="mnav-btn" data-sec="servers" onclick="navigateSection('servers')"><span class="ico">🖥️</span><span>الخوادم</span></button>
+      <button type="button" class="mnav-btn" data-sec="databases" onclick="navigateSection('databases')"><span class="ico">🗄️</span><span>القواعد</span></button>
+      <button type="button" class="mnav-btn" data-sec="billing" onclick="navigateSection('billing')"><span class="ico">💳</span><span>الرصيد</span></button>
+      <button type="button" class="mnav-btn" data-sec="support" onclick="navigateSection('support')"><span class="ico">🎫</span><span>الدعم</span></button>
+    </nav>
+  </div>
+
+  <div id="workspaceOverlay" class="workspace-overlay">
+    <div class="ws-header">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-sm" onclick="closeServerWorkspace()">⬅️ رجوع</button>
+        <div>
+          <div style="font-size:14px;font-weight:900;" id="wsServerName">اسم الخادم</div>
+          <div style="font-size:11px;color:var(--muted);" id="wsServerMeta">...</div>
+        </div>
+        <span id="wsStatusBadge" class="badge badge-stopped">متوقف</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-ok btn-sm" onclick="serverPower('start')">▶️ تشغيل</button>
+        <button type="button" class="btn btn-warn btn-sm" onclick="serverPower('restart')">🔄 إعادة تشغيل</button>
+        <button type="button" class="btn btn-danger btn-sm" onclick="serverPower('stop')">⏹️ إيقاف</button>
+        <button type="button" class="btn btn-sm" onclick="downloadServerZip()">📦 تصدير ZIP</button>
+      </div>
+    </div>
+
+    <div class="ws-tabs">
+      <button type="button" class="ws-tab active" data-wstab="files" onclick="switchWorkspaceTab('files')">📁 الملفات والمحرر</button>
+      <button type="button" class="ws-tab" data-wstab="console" onclick="switchWorkspaceTab('console')">💻 الكونسول والأوامر</button>
+      <button type="button" class="ws-tab" data-wstab="settings" onclick="switchWorkspaceTab('settings')">⚙️ إعدادات الخادم</button>
+    </div>
+
+    <div class="ws-body">
+      <div id="wspane-files" class="ws-pane active">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-accent" onclick="promptNewFile()">➕ ملف جديد</button>
+            <label class="btn btn-sm" style="cursor:pointer;">
+              📤 رفع ملف / ZIP
+              <input type="file" id="wsUploadFileInput" style="display:none;" onchange="handleUploadServerFile(event)" />
+            </label>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span class="mono" id="wsCurrentFilePath" style="font-size:12px;color:var(--muted);">لم يتم اختيار ملف</span>
+            <button type="button" class="btn btn-sm btn-ok" onclick="saveCurrentFile()">💾 حفظ الملف</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="deleteCurrentFile()">🗑️ حذف</button>
+          </div>
+        </div>
+
+        <div class="files-grid">
+          <div class="file-tree" id="wsFileTree"></div>
+          <div class="editor-box">
+            <div id="monacoContainer"></div>
+            <textarea id="fallbackEditorTextarea" class="field-textarea mono" style="display:none;flex:1;min-height:260px;"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div id="wspane-console" class="ws-pane">
+        <div id="wsConsoleOutput" class="console-box">جاري تحميل السجلات...</div>
+        <form onsubmit="handleExecCommand(event)" style="display:flex;gap:8px;">
+          <input type="text" id="wsExecInput" class="field-input mono" placeholder="اكتب أمراً مثل: python --version أو ls -la" required />
+          <button type="submit" class="btn btn-accent">تنفيذ</button>
+        </form>
+      </div>
+
+      <div id="wspane-settings" class="ws-pane">
+        <div class="card" style="max-width:600px;">
+          <div class="card-title">⚙️ إعدادات تشغيل الخادم</div>
+          <form onsubmit="handleSaveServerSettings(event)">
+            <div class="field-group">
+              <label class="field-label">ملف التشغيل الرئيسي (Entry File)</label>
+              <input type="text" id="wsEntryFileInput" class="field-input mono" required />
+            </div>
+            <div class="field-group">
+              <label class="field-label">بيئة التشغيل (Runtime)</label>
+              <select id="wsRuntimeSelect" class="field-select"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label">النطاق / المسار المخصص</label>
+              <input type="text" id="wsDomainInput" class="field-input mono" />
+            </div>
+            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:14px;">
+              <button type="submit" class="btn btn-accent">💾 حفظ الإعدادات</button>
+              <button type="button" class="btn btn-danger" onclick="deleteCurrentServer()">🗑️ حذف الخادم نهائياً</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalBackdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+  <div id="toastBox" class="toast-box"></div>
+
+  <script>
+    const STATE = {
+      token: localStorage.getItem("ehab_token") || "",
+      user: null,
+      catalog: [],
+      runtimes: {},
+      dbEngines: {},
+      plans: {},
+      aiProviders: [],
+      servers: [],
+      databases: [],
+      transactions: [],
+      webOrders: [],
+      tickets: [],
+      activeSection: "overview",
+      activeServerId: null,
+      activeFilePath: null,
+      monacoEditor: null,
+      monacoReady: false,
+      logEventSource: null,
+      pollTimer: null
+    };
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById("toastBox");
+      el.textContent = msg;
+      el.style.borderColor = isErr ? "var(--danger)" : "var(--accent)";
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function applyTheme(theme) {
+      const isLight = theme === "light";
+      document.body.classList.toggle("light-mode", isLight);
+      document.documentElement.classList.toggle("light-mode", isLight);
+      document.getElementById("themeToggleBtn").textContent = isLight ? "☀️" : "🌙";
+      if (STATE.monacoEditor && window.monaco) {
+        monaco.editor.setTheme(isLight ? "vs" : "vs-dark");
+      }
+    }
+
+    async function toggleTheme() {
+      if (!STATE.user) return;
+      const nextTheme = STATE.user.theme === "light" ? "dark" : "light";
+      applyTheme(nextTheme);
+      try {
+        const res = await apiFetch("/api/profile", {
+          method: "PUT",
+          body: JSON.stringify({ theme: nextTheme })
+        });
+        if (res.ok && res.user) STATE.user = res.user;
+      } catch (_) {}
+    }
+
+    async function apiFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {});
+      if (STATE.token) headers["Authorization"] = "Bearer " + STATE.token;
+      if (!(options.body instanceof FormData) && !headers["Content-Type"]) {
+        headers["Content-Type"] = "application/json";
+      }
+      const resp = await fetch(url, Object.assign({}, options, { headers }));
+      const data = await resp.json().catch(() => ({ ok: false, error: "استجابة غير صالحة من الخادم" }));
+      if (resp.status === 401) {
+        STATE.token = "";
+        localStorage.removeItem("ehab_token");
+        showAuthScreen();
+      }
+      return data;
+    }
+
+    function switchAuthTab(tab) {
+      const isLogin = tab === "login";
+      document.getElementById("tabLoginBtn").classList.toggle("active", isLogin);
+      document.getElementById("tabRegisterBtn").classList.toggle("active", !isLogin);
+      document.getElementById("loginForm").style.display = isLogin ? "block" : "none";
+      document.getElementById("registerForm").style.display = isLogin ? "none" : "block";
+    }
+
+    function showAuthScreen() {
+      stopBackgroundPolling();
+      document.getElementById("appShell").classList.remove("active");
+      document.getElementById("authScreen").classList.add("active");
+    }
+
+    function showAppShell() {
+      document.getElementById("authScreen").classList.remove("active");
+      document.getElementById("appShell").classList.add("active");
+      startBackgroundPolling();
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      const btnEl = document.getElementById("loginSubmitBtn");
+      btnEl.disabled = true;
+      btnEl.textContent = "جاري التحقق...";
+      try {
+        const res = await apiFetch("/api/login", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("loginIdentifier").value.trim(),
+            password: document.getElementById("loginPassword").value
+          })
+        });
+        if (!res.ok) {
+          showToast(res.error || "فشل تسجيل الدخول", true);
+          return;
+        }
+        STATE.token = res.token;
+        localStorage.setItem("ehab_token", res.token);
+        await refreshAllData(true);
+        showAppShell();
+        showToast("مرحباً بك في EHAB VPS");
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = "دخول إلى المنصة";
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const btnEl = document.getElementById("registerSubmitBtn");
+      btnEl.disabled = true;
+      btnEl.textContent = "جاري إنشاء الحساب...";
+      try {
+        const res = await apiFetch("/api/register", {
+          method: "POST",
+          body: JSON.stringify({
+            username: document.getElementById("regUsername").value.trim(),
+            email: document.getElementById("regEmail").value.trim(),
+            password: document.getElementById("regPassword").value,
+            invite_code: document.getElementById("regInvite").value.trim()
+          })
+        });
+        if (!res.ok) {
+          showToast(res.error || "تعذر إنشاء الحساب", true);
+          return;
+        }
+        STATE.token = res.token;
+        localStorage.setItem("ehab_token", res.token);
+        await refreshAllData(true);
+        showAppShell();
+        showToast("تم إنشاء الحساب بنجاح");
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = "إنشاء الحساب وبدء العمل";
+      }
+    }
+
+    async function logoutUser() {
+      try { await apiFetch("/api/logout", { method: "POST" }); } catch (_) {}
+      STATE.token = "";
+      STATE.user = null;
+      localStorage.removeItem("ehab_token");
+      closeServerWorkspace();
+      showAuthScreen();
+      showToast("تم تسجيل الخروج");
+    }
+
+    function navigateSection(secName) {
+      STATE.activeSection = secName;
+      document.querySelectorAll(".section-view").forEach(el => el.classList.remove("active"));
+      const target = document.getElementById("sec-" + secName);
+      if (target) target.classList.add("active");
+
+      document.querySelectorAll(".dnav-btn").forEach(b => b.classList.toggle("active", b.dataset.sec === secName));
+      document.querySelectorAll(".mnav-btn").forEach(b => b.classList.toggle("active", b.dataset.sec === secName));
+
+      if (secName === "admin") loadAdminOverview();
+      document.querySelector(".main-scroll").scrollTop = 0;
+    }
+
+    async function refreshAllData(showMsg = false) {
+      if (!STATE.token) return;
+      const data = await apiFetch("/api/bootstrap");
+      if (!data.ok) return;
+
+      STATE.user = data.user;
+      STATE.catalog = data.catalog || [];
+      STATE.runtimes = data.runtimes || {};
+      STATE.dbEngines = data.database_engines || {};
+      STATE.plans = data.plans || {};
+      STATE.aiProviders = data.ai_providers || [];
+      STATE.servers = data.servers || [];
+      STATE.databases = data.databases || [];
+      STATE.transactions = data.transactions || [];
+      STATE.webOrders = data.web_orders || [];
+      STATE.tickets = data.tickets || [];
+
+      applyTheme(STATE.user.theme || "dark");
+      renderAllViews();
+      if (showMsg) showToast("تم تحديث البيانات");
+    }
+
+    function renderAllViews() {
+      const u = STATE.user;
+      if (!u) return;
+
+      document.getElementById("topUsername").textContent = u.username;
+      document.getElementById("topBalance").textContent = "€" + Number(u.balance_eur || 0).toFixed(2);
+      document.getElementById("welcomeSubtitle").textContent =
+        `المستخدم: ${u.username} (${u.role === "admin" ? "مشرف عام" : "مستخدم"}) — السعة المتاحة: ${u.active_servers_count} / ${u.max_servers} خوادم`;
+
+      const isAdmin = u.role === "admin";
+      document.getElementById("dnavAdminBtn").style.display = isAdmin ? "inline-flex" : "none";
+
+      const runningCount = STATE.servers.filter(s => s.status === "running").length;
+      document.getElementById("statActiveServers").textContent = `${runningCount} / ${STATE.servers.length}`;
+      document.getElementById("statPlanHint").textContent = `الخطة: ${u.plan} (حد الخوادم: ${u.max_servers})`;
+      document.getElementById("statBalance").textContent = "€" + Number(u.balance_eur || 0).toFixed(2);
+      document.getElementById("statDatabases").textContent = String(STATE.databases.length);
+      const openTickets = STATE.tickets.filter(t => t.status === "open").length;
+      document.getElementById("statOpenTickets").textContent = String(openTickets);
+
+      renderCatalog();
+      renderServers();
+      renderDatabases();
+      renderBilling();
+      renderIntegrations();
+      renderWebsites();
+      renderTickets();
+      renderAccount();
+
+      if (STATE.activeServerId) {
+        const updatedSrv = STATE.servers.find(s => s.id === STATE.activeServerId);
+        if (updatedSrv) updateWorkspaceHeader(updatedSrv);
+      }
+    }
+
+    function renderCatalog() {
+      const grid = document.getElementById("catalogGrid");
+      if (!STATE.catalog.length) {
+        grid.innerHTML = `<div class="empty-state">لا توجد خدمات متاحة حالياً.</div>`;
+        return;
+      }
+      grid.innerHTML = STATE.catalog.map(item => {
+        const isFree = Number(item.price_eur || 0) === 0;
+        return `
+          <div class="srv-card">
+            <div>
+              <div class="srv-top">
+                <div class="srv-name">${escapeHtml(item.title)}</div>
+                <span class="badge ${isFree ? "badge-running" : "badge-pro"}">${escapeHtml(item.badge)}</span>
+              </div>
+              <p style="font-size:12px;color:var(--muted);margin:8px 0 0;line-height:1.6;">${escapeHtml(item.description)}</p>
+            </div>
+            <div class="srv-actions">
+              <button type="button" class="btn ${isFree ? "btn-ok" : "btn-accent"} btn-sm" style="width:100%;"
+                onclick="orderService('${escapeHtml(item.id)}', '${escapeHtml(item.title)}')">
+                ${isFree ? "⚡ إنشاء مجاني فوراً" : "💳 تفعيل الخدمة (€" + Number(item.price_eur).toFixed(2) + ")"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function orderService(serviceId, defaultName) {
+      const res = await apiFetch("/api/services/order", {
+        method: "POST",
+        body: JSON.stringify({ service_id: serviceId, name: defaultName })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر تنفيذ الطلب", true);
+        return;
+      }
+      showToast(res.message || "تم التفعيل بنجاح");
+      await refreshAllData(false);
+      if (res.route_path) {
+        setWebPreview(res.route_path);
+      }
+    }
+
+    function renderServerCardHtml(s) {
+      const isRunning = s.status === "running";
+      const rtLabel = (STATE.runtimes[s.runtime] && STATE.runtimes[s.runtime].label) || s.runtime;
+      return `
+        <div class="srv-card">
+          <div>
+            <div class="srv-top">
+              <div>
+                <div class="srv-name">${escapeHtml(s.name)}</div>
+                <div class="srv-meta">
+                  <span>⚙️ ${escapeHtml(rtLabel)}</span>
+                  <span>📄 <span class="mono">${escapeHtml(s.entry_file)}</span></span>
+                  <span>💾 ${escapeHtml(s.storage_gb)} GB</span>
+                </div>
+              </div>
+              <span class="badge ${isRunning ? "badge-running" : "badge-stopped"}">
+                ${s.is_banned ? "🚫 محظور" : (isRunning ? "🟢 يعمل" : "⚪ متوقف")}
+              </span>
+            </div>
+          </div>
+          <div class="srv-actions">
+            <button type="button" class="btn btn-accent btn-sm" onclick="openServerWorkspace(${s.id})">🎛️ إدارة وملفات</button>
+            ${isRunning
+              ? `<button type="button" class="btn btn-danger btn-sm" onclick="quickServerPower(${s.id}, 'stop')">⏹️ إيقاف</button>`
+              : `<button type="button" class="btn btn-ok btn-sm" onclick="quickServerPower(${s.id}, 'start')">▶️ تشغيل</button>`
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderServers() {
+      const ovBox = document.getElementById("overviewServersList");
+      const mainGrid = document.getElementById("serversListGrid");
+      if (!STATE.servers.length) {
+        const empty = `<div class="empty-state">لا توجد خوادم بعد. ابدأ بإنشاء خادم جديد أو تفعيل قالب جاهز.</div>`;
+        ovBox.innerHTML = empty;
+        mainGrid.innerHTML = empty;
+        return;
+      }
+      ovBox.innerHTML = STATE.servers.slice(0, 3).map(renderServerCardHtml).join("");
+      mainGrid.innerHTML = STATE.servers.map(renderServerCardHtml).join("");
+    }
+
+    async function quickServerPower(serverId, action) {
+      const res = await apiFetch(`/api/servers/${serverId}/power`, {
+        method: "POST",
+        body: JSON.stringify({ action })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر تغيير حالة الخادم", true);
+        return;
+      }
+      showToast(res.message || "تم التحديث");
+      await refreshAllData(false);
+    }
+
+    function openCreateServerModal() {
+      const runtimeOptions = Object.entries(STATE.runtimes)
+        .map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.label)}</option>`)
+        .join("");
+
+      openModal(`
+        <div style="font-size:16px;font-weight:900;margin-bottom:12px;">➕ إنشاء خادم جديد</div>
+        <form onsubmit="handleCreateServer(event)">
+          <div class="field-group">
+            <label class="field-label">اسم الخادم</label>
+            <input type="text" id="newSrvName" class="field-input" placeholder="مثال: بوت تيليجرام" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">بيئة التشغيل (Runtime)</label>
+            <select id="newSrvRuntime" class="field-select" onchange="onNewServerRuntimeChange()">${runtimeOptions}</select>
+          </div>
+          <div class="field-group">
+            <label class="field-label">ملف التشغيل الرئيسي</label>
+            <input type="text" id="newSrvEntry" class="field-input mono" value="main.py" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المساحة التخزينية (GB)</label>
+            <input type="number" id="newSrvStorage" class="field-input mono" value="100" min="1" max="1000" required />
+          </div>
+          <div class="field-group">
+            <label class="field-label">نطاق أو مسار مخصص (اختياري)</label>
+            <input type="text" id="newSrvDomain" class="field-input mono" placeholder="mybot.ehabvps.local" />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+            <button type="button" class="btn" onclick="closeModal()">إلغاء</button>
+            <button type="submit" class="btn btn-accent">إنشاء الخادم</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function onNewServerRuntimeChange() {
+      const rt = document.getElementById("newSrvRuntime").value;
+      const cfg = STATE.runtimes[rt];
+      if (cfg && cfg.default_entry) {
+        document.getElementById("newSrvEntry").value = cfg.default_entry;
+      }
+    }
+
+    async function handleCreateServer(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/servers", {
+        method: "POST",
+        body: JSON.stringify({
+          name: document.getElementById("newSrvName").value.trim(),
+          runtime: document.getElementById("newSrvRuntime").value,
+          entry_file: document.getElementById("newSrvEntry").value.trim(),
+          storage_gb: Number(document.getElementById("newSrvStorage").value || 50),
+          custom_domain: document.getElementById("newSrvDomain").value.trim()
+        })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر إنشاء الخادم", true);
+        return;
+      }
+      closeModal();
+      showToast("تم إنشاء الخادم بنجاح");
+      await refreshAllData(false);
+    }
+
+    function ensureMonacoLoaded(initialValue, language) {
+      const ta = document.getElementById("fallbackEditorTextarea");
+      const container = document.getElementById("monacoContainer");
+
+      if (STATE.monacoEditor && window.monaco) {
+        container.style.display = "block";
+        ta.style.display = "none";
+        STATE.monacoEditor.setValue(initialValue);
+        const model = STATE.monacoEditor.getModel();
+        if (model) monaco.editor.setModelLanguage(model, language);
+        return;
+      }
+
+      if (!window.require) {
+        container.style.display = "none";
+        ta.style.display = "block";
+        ta.value = initialValue;
+        return;
+      }
+
+      require.config({ paths: { vs: "[https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs](https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.36.1/min/vs)" } });
+      require(["vs/editor/editor.main"], function () {
+        STATE.monacoReady = true;
+        container.style.display = "block";
+        ta.style.display = "none";
+        const isLight = document.body.classList.contains("light-mode");
+        STATE.monacoEditor = monaco.editor.create(container, {
+          value: initialValue,
+          language: language || "python",
+          theme: isLight ? "vs" : "vs-dark",
+          automaticLayout: true,
+          minimap: { enabled: false },
+          fontSize: 13
+        });
+      }, function () {
+        container.style.display = "none";
+        ta.style.display = "block";
+        ta.value = initialValue;
+      });
+    }
+
+    function guessMonacoLanguage(filePath) {
+      const p = (filePath || "").toLowerCase();
+      if (p.endsWith(".js") || p.endsWith(".mjs") || p.endsWith(".ts")) return "javascript";
+      if (p.endsWith(".json")) return "json";
+      if (p.endsWith(".html") || p.endsWith(".htm")) return "html";
+      if (p.endsWith(".css")) return "css";
+      if (p.endsWith(".php")) return "php";
+      if (p.endsWith(".sh")) return "shell";
+      if (p.endsWith(".md")) return "markdown";
+      return "python";
+    }
+
+    function getEditorValue() {
+      if (STATE.monacoEditor && document.getElementById("monacoContainer").style.display !== "none") {
+        return STATE.monacoEditor.getValue();
+      }
+      return document.getElementById("fallbackEditorTextarea").value;
+    }
+
+    function setEditorValue(val, filePath) {
+      const lang = guessMonacoLanguage(filePath);
+      if (STATE.monacoEditor && window.monaco && document.getElementById("monacoContainer").style.display !== "none") {
+        STATE.monacoEditor.setValue(val);
+        const model = STATE.monacoEditor.getModel();
+        if (model) monaco.editor.setModelLanguage(model, lang);
+      } else {
+        document.getElementById("fallbackEditorTextarea").value = val;
+      }
+    }
+
+    async function openServerWorkspace(serverId) {
+      const srv = STATE.servers.find(s => s.id === serverId);
+      if (!srv) return;
+      STATE.activeServerId = serverId;
+      STATE.activeFilePath = null;
+      updateWorkspaceHeader(srv);
+
+      const rtSel = document.getElementById("wsRuntimeSelect");
+      rtSel.innerHTML = Object.entries(STATE.runtimes)
+        .map(([k, v]) => `<option value="${escapeHtml(k)}" ${k === srv.runtime ? "selected" : ""}>${escapeHtml(v.label)}</option>`)
+        .join("");
+      document.getElementById("wsEntryFileInput").value = srv.entry_file || "main.py";
+      document.getElementById("wsDomainInput").value = srv.custom_domain || "";
+
+      document.getElementById("workspaceOverlay").classList.add("active");
+      switchWorkspaceTab("files");
+      await loadServerFiles();
+      await loadServerLogs();
+      startLogStream(serverId);
+    }
+
+    function updateWorkspaceHeader(srv) {
+      document.getElementById("wsServerName").textContent = srv.name;
+      const rtLabel = (STATE.runtimes[srv.runtime] && STATE.runtimes[srv.runtime].label) || srv.runtime;
+      document.getElementById("wsServerMeta").textContent = `ID #${srv.id} • ${rtLabel} • ${srv.entry_file}`;
+      const badge = document.getElementById("wsStatusBadge");
+      const isRun = srv.status === "running";
+      badge.className = "badge " + (isRun ? "badge-running" : "badge-stopped");
+      badge.textContent = isRun ? "🟢 يعمل" : "⚪ متوقف";
+    }
+
+    function closeServerWorkspace() {
+      STATE.activeServerId = null;
+      STATE.activeFilePath = null;
+      if (STATE.logEventSource) {
+        STATE.logEventSource.close();
+        STATE.logEventSource = null;
+      }
+      document.getElementById("workspaceOverlay").classList.remove("active");
+    }
+
+    function switchWorkspaceTab(tabName) {
+      document.querySelectorAll(".ws-tab").forEach(t => t.classList.toggle("active", t.dataset.wstab === tabName));
+      document.querySelectorAll(".ws-pane").forEach(p => p.classList.remove("active"));
+      document.getElementById("wspane-" + tabName).classList.add("active");
+      if (tabName === "files") {
+        ensureMonacoLoaded(getEditorValue(), guessMonacoLanguage(STATE.activeFilePath || "main.py"));
+      } else if (tabName === "console") {
+        loadServerLogs();
+      }
+    }
+
+    async function loadServerFiles(selectPath = null) {
+      if (!STATE.activeServerId) return;
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/files`);
+      if (!res.ok) return;
+      const treeEl = document.getElementById("wsFileTree");
+      const files = res.files || [];
+
+      if (!files.length) {
+        treeEl.innerHTML = `<div style="font-size:12px;color:var(--muted);padding:8px;">لا توجد ملفات في هذا الخادم.</div>`;
+        ensureMonacoLoaded("", "python");
+        return;
+      }
+
+      treeEl.innerHTML = files.map(f => {
+        const active = f.path === STATE.activeFilePath ? "active" : "";
+        return `
+          <div class="file-row ${active}" onclick="openServerFile('${escapeHtml(f.path)}')">
+            <span class="mono" style="overflow:hidden;text-overflow:ellipsis;">📄 ${escapeHtml(f.path)}</span>
+            <span style="font-size:10px;color:var(--muted);">${f.size}B</span>
+          </div>
+        `;
+      }).join("");
+
+      const targetPath = selectPath || STATE.activeFilePath || files[0].path;
+      await openServerFile(targetPath, true);
+    }
+
+    async function openServerFile(relPath, skipTreeReload = false) {
+      if (!STATE.activeServerId) return;
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/files?path=${encodeURIComponent(relPath)}`);
+      if (!res.ok) {
+        showToast(res.error || "تعذر فتح الملف", true);
+        return;
+      }
+      STATE.activeFilePath = res.path;
+      document.getElementById("wsCurrentFilePath").textContent = res.path;
+      ensureMonacoLoaded(res.content || "", guessMonacoLanguage(res.path));
+      setEditorValue(res.content || "", res.path);
+      if (!skipTreeReload) {
+        document.querySelectorAll("#wsFileTree .file-row").forEach(row => {
+          row.classList.toggle("active", row.textContent.includes(res.path));
+        });
+      }
+    }
+
+    function promptNewFile() {
+      if (!STATE.activeServerId) return;
+      openModal(`
+        <div style="font-size:15px;font-weight:900;margin-bottom:10px;">➕ إنشاء ملف جديد</div>
+        <form onsubmit="handleCreateFile(event)">
+          <div class="field-group">
+            <label class="field-label">مسار واسم الملف</label>
+            <input type="text" id="newFilePathInput" class="field-input mono" placeholder="مثال: app.py أو utils/helper.js" required />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+            <button type="button" class="btn" onclick="closeModal()">إلغاء</button>
+            <button type="submit" class="btn btn-accent">إنشاء</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function handleCreateFile(e) {
+      e.preventDefault();
+      const relPath = document.getElementById("newFilePathInput").value.trim();
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/files`, {
+        method: "POST",
+        body: JSON.stringify({ path: relPath, content: "" })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر إنشاء الملف", true);
+        return;
+      }
+      closeModal();
+      showToast("تم إنشاء الملف");
+      await loadServerFiles(relPath);
+    }
+
+    async function saveCurrentFile() {
+      if (!STATE.activeServerId || !STATE.activeFilePath) {
+        showToast("اختر ملفاً أولاً", true);
+        return;
+      }
+      const content = getEditorValue();
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/files`, {
+        method: "POST",
+        body: JSON.stringify({ path: STATE.activeFilePath, content })
+      });
+      if (!res.ok) {
+        showToast(res.error || "فشل حفظ الملف", true);
+        return;
+      }
+      showToast("تم حفظ الملف بنجاح");
+      await loadServerFiles(STATE.activeFilePath);
+    }
+
+    async function deleteCurrentFile() {
+      if (!STATE.activeServerId || !STATE.activeFilePath) return;
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/files?path=${encodeURIComponent(STATE.activeFilePath)}`, {
+        method: "DELETE"
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر حذف الملف", true);
+        return;
+      }
+      showToast("تم حذف الملف");
+      STATE.activeFilePath = null;
+      await loadServerFiles();
+    }
+
+    async function handleUploadServerFile(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file || !STATE.activeServerId) return;
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/upload`, {
+        method: "POST",
+        body: fd
+      });
+      e.target.value = "";
+      if (!res.ok) {
+        showToast(res.error || "فشل رفع الملف", true);
+        return;
+      }
+      showToast(res.message || "تم رفع الملف");
+      await loadServerFiles();
+    }
+
+    function downloadServerZip() {
+      if (!STATE.activeServerId) return;
+      window.location.href = `/api/servers/${STATE.activeServerId}/export.zip?token=${encodeURIComponent(STATE.token)}`;
+    }
+
+    async function serverPower(action) {
+      if (!STATE.activeServerId) return;
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/power`, {
+        method: "POST",
+        body: JSON.stringify({ action })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر تنفيذ العملية", true);
+        return;
+      }
+      showToast(res.message || "تم التنفيذ");
+      await refreshAllData(false);
+      await loadServerLogs();
+    }
+
+    async function loadServerLogs() {
+      if (!STATE.activeServerId) return;
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/logs`);
+      if (!res.ok) return;
+      const box = document.getElementById("wsConsoleOutput");
+      box.textContent = res.logs || "(لا توجد سجلات بعد)";
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function startLogStream(serverId) {
+      if (STATE.logEventSource) {
+        STATE.logEventSource.close();
+        STATE.logEventSource = null;
+      }
+      if (!window.EventSource) return;
+      const url = `/api/servers/${serverId}/logs/stream?token=${encodeURIComponent(STATE.token)}`;
+      const es = new EventSource(url);
+      es.onmessage = function (ev) {
+        if (!ev.data) return;
+        const box = document.getElementById("wsConsoleOutput");
+        box.textContent += (box.textContent ? "\n" : "") + ev.data;
+        box.scrollTop = box.scrollHeight;
+      };
+      es.onerror = function () {};
+      STATE.logEventSource = es;
+    }
+
+    async function handleExecCommand(e) {
+      e.preventDefault();
+      if (!STATE.activeServerId) return;
+      const inp = document.getElementById("wsExecInput");
+      const command = inp.value.trim();
+      if (!command) return;
+      inp.value = "";
+
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/exec`, {
+        method: "POST",
+        body: JSON.stringify({ command })
+      });
+      const box = document.getElementById("wsConsoleOutput");
+      if (res.ok) {
+        box.textContent += `\n$ ${command}\n${res.output || ""}`;
+      } else {
+        box.textContent += `\n$ ${command}\n[ERROR] ${res.error || "فشل التنفيذ"}`;
+        showToast(res.error || "الأمر مرفوض أو فشل", true);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+
+    async function handleSaveServerSettings(e) {
+      e.preventDefault();
+      if (!STATE.activeServerId) return;
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/settings`, {
+        method: "PUT",
+        body: JSON.stringify({
+          entry_file: document.getElementById("wsEntryFileInput").value.trim(),
+          runtime: document.getElementById("wsRuntimeSelect").value,
+          custom_domain: document.getElementById("wsDomainInput").value.trim()
+        })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر حفظ الإعدادات", true);
+        return;
+      }
+      showToast("تم حفظ إعدادات الخادم");
+      await refreshAllData(false);
+    }
+
+    async function deleteCurrentServer() {
+      if (!STATE.activeServerId) return;
+      const res = await apiFetch(`/api/servers/${STATE.activeServerId}/settings`, { method: "DELETE" });
+      if (!res.ok) {
+        showToast(res.error || "تعذر حذف الخادم", true);
+        return;
+      }
+      showToast("تم حذف الخادم");
+      closeServerWorkspace();
+      await refreshAllData(false);
+    }
+
+    function renderDatabases() {
+      const tbody = document.getElementById("databasesTableBody");
+      if (!STATE.databases.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);">لا توجد قواعد بيانات منشأة بعد.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = STATE.databases.map(db => `
+        <tr>
+          <td><strong>${escapeHtml(db.engine)}</strong></td>
+          <td class="mono">${escapeHtml(db.db_name)}</td>
+          <td class="mono">${escapeHtml(db.db_user)}</td>
+          <td class="mono">${escapeHtml(db.db_password)}</td>
+          <td class="mono">${escapeHtml(db.port)}</td>
+          <td><span class="badge badge-running">${escapeHtml(db.status)}</span></td>
+          <td><button type="button" class="btn btn-danger btn-sm" onclick="deleteDatabase(${db.id})">حذف</button></td>
+        </tr>
+      `).join("");
+    }
+
+    async function handleCreateDatabase(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/databases", {
+        method: "POST",
+        body: JSON.stringify({
+          engine: document.getElementById("dbEngineSelect").value,
+          db_name: document.getElementById("dbNameInput").value.trim()
+        })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر إنشاء قاعدة البيانات", true);
+        return;
+      }
+      document.getElementById("dbNameInput").value = "";
+      showToast("تم إنشاء قاعدة البيانات");
+      await refreshAllData(false);
+    }
+
+    async function deleteDatabase(dbId) {
+      const res = await apiFetch(`/api/databases?id=${dbId}`, { method: "DELETE" });
+      if (!res.ok) {
+        showToast(res.error || "تعذر الحذف", true);
+        return;
+      }
+      showToast("تم حذف قاعدة البيانات");
+      await refreshAllData(false);
+    }
+
+    function renderBilling() {
+      const u = STATE.user;
+      document.getElementById("userInviteCodeBox").textContent = u.invite_code || "-";
+
+      const plansBox = document.getElementById("plansContainer");
+      plansBox.innerHTML = Object.entries(STATE.plans).map(([code, p]) => {
+        const isCurrent = u.plan === code;
+        return `
+          <div style="border:1px solid ${isCurrent ? "var(--accent)" : "var(--border)"};background:var(--panel2);border-radius:12px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <div style="font-weight:900;font-size:14px;">${escapeHtml(p.name)} ${isCurrent ? '<span class="badge badge-running">الحالية</span>' : ""}</div>
+              <div style="font-size:11px;color:var(--muted);margin-top:4px;">
+                حد الخوادم: ${p.max_servers} • الذاكرة: ${p.ram_mb} MB • الأولوية: ${escapeHtml(p.priority)}
+              </div>
+            </div>
+            <div>
+              ${isCurrent
+                ? `<button type="button" class="btn btn-sm" disabled>مفعّلة</button>`
+                : `<button type="button" class="btn btn-accent btn-sm" onclick="upgradePlan('${escapeHtml(code)}')">ترقية (€${Number(p.price_monthly_eur).toFixed(2)})</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const txBody = document.getElementById("transactionsTableBody");
+      if (!STATE.transactions.length) {
+        txBody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--muted);">لا توجد معاملات بعد.</td></tr>`;
+        return;
+      }
+      txBody.innerHTML = STATE.transactions.map(t => {
+        const amt = Number(t.amount_eur || 0);
+        const color = amt >= 0 ? "var(--ok)" : "#f87171";
+        return `
+          <tr>
+            <td><span class="badge">${escapeHtml(t.type)}</span></td>
+            <td class="mono" style="color:${color};font-weight:800;">${amt >= 0 ? "+" : ""}€${amt.toFixed(2)}</td>
+            <td>${escapeHtml(t.description)}</td>
+            <td class="mono">${escapeHtml(t.created_at)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openDepositModal() {
+      openModal(`
+        <div style="font-size:15px;font-weight:900;margin-bottom:10px;">💵 شحن رصيد المحفظة</div>
+        <form onsubmit="handleDepositSubmit(event)">
+          <div class="field-group">
+            <label class="field-label">المبلغ المراد إيداعه (€)</label>
+            <input type="number" step="0.01" min="0.01" max="5000" id="depositAmountInput" class="field-input mono" value="25.00" required />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+            <button type="button" class="btn" onclick="closeModal()">إلغاء</button>
+            <button type="submit" class="btn btn-ok">تأكيد الشحن</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function handleDepositSubmit(e) {
+      e.preventDefault();
+      const amount = Number(document.getElementById("depositAmountInput").value);
+      const res = await apiFetch("/api/wallet/deposit", {
+        method: "POST",
+        body: JSON.stringify({ amount_eur: amount })
+      });
+      if (!res.ok) {
+        showToast(res.error || "فشل الشحن", true);
+        return;
+      }
+      closeModal();
+      showToast(res.message || "تم شحن الرصيد");
+      await refreshAllData(false);
+    }
+
+    async function claimFreeSlot() {
+      const res = await apiFetch("/api/billing/claim-slot", { method: "POST" });
+      if (!res.ok) {
+        showToast(res.error || "تعذر المطالبة", true);
+        return;
+      }
+      showToast(res.message || "تمت إضافة فتحة خادم");
+      await refreshAllData(false);
+    }
+
+    async function upgradePlan(planCode) {
+      const res = await apiFetch("/api/billing/upgrade-plan", {
+        method: "POST",
+        body: JSON.stringify({ plan: planCode })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر ترقية الخطة", true);
+        return;
+      }
+      showToast(res.message || "تمت الترقية");
+      await refreshAllData(false);
+    }
+
+    function renderIntegrations() {
+      const u = STATE.user;
+      document.getElementById("ghUsernameInput").value = u.github_username || "";
+      const sel = document.getElementById("ghTargetServerSelect");
+      sel.innerHTML = `<option value="">-- بدون ربط بخادم --</option>` +
+        STATE.servers.map(s => `<option value="${s.id}">#${s.id} - ${escapeHtml(s.name)}</option>`).join("");
+
+      const aiCfg = u.ai_config || {};
+      const grid = document.getElementById("aiProvidersGrid");
+      grid.innerHTML = STATE.aiProviders.map(prov => {
+        const cfg = aiCfg[prov] || {};
+        const enabled = !!cfg.enabled;
+        return `
+          <div style="border:1px solid var(--border);background:var(--panel2);border-radius:12px;padding:11px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+              <strong style="font-size:13px;">${escapeHtml(prov)}</strong>
+              <span class="badge ${enabled ? "badge-running" : "badge-stopped"}">${enabled ? "مفعّل" : "معطّل"}</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:8px;">
+              المفتاح: <span class="mono">${escapeHtml(cfg.api_key_masked || "غير مضبوط")}</span>
+            </div>
+            <button type="button" class="btn btn-sm" style="width:100%;" onclick="openAiConfigModal('${escapeHtml(prov)}')">⚙️ ضبط ${escapeHtml(prov)}</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function handleGithubSave(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/integrations/github", {
+        method: "POST",
+        body: JSON.stringify({
+          connect: true,
+          github_username: document.getElementById("ghUsernameInput").value.trim(),
+          repo_url: document.getElementById("ghRepoUrlInput").value.trim(),
+          server_id: document.getElementById("ghTargetServerSelect").value || null
+        })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر حفظ إعدادات GitHub", true);
+        return;
+      }
+      showToast(res.message || "تم الحفظ");
+      await refreshAllData(false);
+    }
+
+    async function disconnectGithub() {
+      const res = await apiFetch("/api/integrations/github", {
+        method: "POST",
+        body: JSON.stringify({ connect: false, github_username: "" })
+      });
+      if (res.ok) {
+        showToast("تم قطع اتصال GitHub");
+        await refreshAllData(false);
+      }
+    }
+
+    function openAiConfigModal(provider) {
+      const cfg = (STATE.user && STATE.user.ai_config && STATE.user.ai_config[provider]) || {};
+      openModal(`
+        <div style="font-size:15px;font-weight:900;margin-bottom:10px;">🤖 إعداد ${escapeHtml(provider)}</div>
+        <form onsubmit="handleSaveAiConfig(event, '${escapeHtml(provider)}')">
+          <div class="field-group">
+            <label class="field-label">مفتاح API (اختياري لتحديثه)</label>
+            <input type="password" id="aiKeyInput" class="field-input mono" placeholder="sk-..." />
+          </div>
+          <div class="field-group">
+            <label class="field-label">النموذج (Model)</label>
+            <input type="text" id="aiModelInput" class="field-input mono" value="${escapeHtml(cfg.model || "default")}" />
+          </div>
+          <div class="field-group">
+            <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;">
+              <input type="checkbox" id="aiEnabledCheckbox" ${cfg.enabled ? "checked" : ""} />
+              تفعيل المزود
+            </label>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+            <button type="button" class="btn" onclick="closeModal()">إلغاء</button>
+            <button type="submit" class="btn btn-accent">حفظ</button>
+          </div>
+        </form>
+      `);
+    }
+
+    async function handleSaveAiConfig(e, provider) {
+      e.preventDefault();
+      const res = await apiFetch("/api/integrations/ai", {
+        method: "POST",
+        body: JSON.stringify({
+          provider,
+          api_key: document.getElementById("aiKeyInput").value.trim(),
+          model: document.getElementById("aiModelInput").value.trim() || "default",
+          enabled: document.getElementById("aiEnabledCheckbox").checked
+        })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر الحفظ", true);
+        return;
+      }
+      closeModal();
+      showToast(res.message || "تم حفظ إعدادات الذكاء الاصطناعي");
+      await refreshAllData(false);
+    }
+
+    function renderWebsites() {
+      const tbody = document.getElementById("webOrdersTableBody");
+      if (!STATE.webOrders.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);">لا توجد طلبات مواقع بعد. يمكنك إنشاء مسار جديد بالأعلى.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = STATE.webOrders.map(o => `
+        <tr>
+          <td class="mono">${escapeHtml(o.order_code)}</td>
+          <td>${escapeHtml(o.title)}</td>
+          <td class="mono">${escapeHtml(o.route_path)}</td>
+          <td><span class="badge badge-running">${escapeHtml(o.status)}</span></td>
+          <td><button type="button" class="btn btn-sm" onclick="setWebPreview('${escapeHtml(o.route_path)}')">👁️ معاينة</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function setWebPreview(routePath) {
+      const frame = document.getElementById("webPreviewIframe");
+      const lbl = document.getElementById("webPreviewUrlLabel");
+      lbl.textContent = routePath;
+      frame.src = routePath;
+    }
+
+    function reloadWebPreview() {
+      const frame = document.getElementById("webPreviewIframe");
+      frame.src = frame.src;
+    }
+
+    function renderTickets() {
+      const box = document.getElementById("ticketsListContainer");
+      if (!STATE.tickets.length) {
+        box.innerHTML = `<div class="empty-state">لا توجد تذاكر دعم حالياً.</div>`;
+        return;
+      }
+      box.innerHTML = STATE.tickets.map(t => `
+        <div style="border:1px solid var(--border);background:var(--panel2);border-radius:12px;padding:11px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <strong style="font-size:13px;">#${t.id} — ${escapeHtml(t.subject)}</strong>
+            <span class="badge ${t.status === "open" ? "badge-pro" : "badge-running"}">${escapeHtml(t.status)}</span>
+          </div>
+          <p style="font-size:12px;margin:6px 0;line-height:1.6;">${escapeHtml(t.message)}</p>
+          ${t.admin_reply ? `<div style="font-size:12px;color:var(--ok);background:rgba(74,222,128,0.08);border:1px solid rgba(74,222,128,0.25);border-radius:8px;padding:8px;margin-top:6px;"><strong>رد الإدارة:</strong> ${escapeHtml(t.admin_reply)}</div>` : ""}
+        </div>
+      `).join("");
+    }
+
+    async function handleCreateTicket(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/tickets", {
+        method: "POST",
+        body: JSON.stringify({
+          subject: document.getElementById("ticketSubjectInput").value.trim(),
+          priority: document.getElementById("ticketPriorityInput").value,
+          message: document.getElementById("ticketMessageInput").value.trim()
+        })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر إرسال التذكرة", true);
+        return;
+      }
+      document.getElementById("ticketSubjectInput").value = "";
+      document.getElementById("ticketMessageInput").value = "";
+      showToast("تم إرسال التذكرة بنجاح");
+      await refreshAllData(false);
+    }
+
+    function renderAccount() {
+      const u = STATE.user;
+      document.getElementById("accUsernameInput").value = u.username || "";
+      document.getElementById("accEmailInput").value = u.email || "";
+      document.getElementById("accThemeSelect").value = u.theme || "dark";
+      document.getElementById("accApiTokenInput").value = u.api_token || "";
+    }
+
+    async function handleUpdateProfile(e) {
+      e.preventDefault();
+      const res = await apiFetch("/api/profile", {
+        method: "PUT",
+        body: JSON.stringify({
+          email: document.getElementById("accEmailInput").value.trim(),
+          theme: document.getElementById("accThemeSelect").value
+        })
+      });
+      if (!res.ok) {
+        showToast(res.error || "تعذر حفظ البيانات", true);
+        return;
+      }
+      showToast("تم حفظ بيانات الحساب");
+      await refreshAllData(false);
+    }
+
+    function copyApiToken() {
+      const val = document.getElementById("accApiTokenInput").value;
+      if (navigator.clipboard && val) {
+        navigator.clipboard.writeText(val).then(() => showToast("تم نسخ الرمز"));
+      }
+    }
+
+    async function loadAdminOverview() {
+      if (!STATE.user || STATE.user.role !== "admin") return;
+      const res = await apiFetch("/api/admin/overview");
+      if (!res.ok) return;
+
+      const uBody = document.getElementById("adminUsersTableBody");
+      uBody.innerHTML = (res.users || []).map(u => `
+        <tr>
+          <td class="mono">${u.id}</td>
+          <td><strong>${escapeHtml(u.username)}</strong></td>
+          <td><span class="badge">${escapeHtml(u.role)}</span></td>
+          <td><span class="badge ${u.plan === "PRO" ? "badge-pro" : ""}">${escapeHtml(u.plan)}</span></td>
+          <td class="mono">€${Number(u.balance_eur || 0).toFixed(2)}</td>
+          <td class="mono">+${u.bonus_slots || 0}</td>
+          <td>${u.is_banned ? '<span class="badge" style="color:#f87171;">محظور</span>' : '<span class="badge badge-running">نشط</span>'}</td>
+          <td style="display:flex;gap:4px;">
+            <button type="button" class="btn btn-sm" onclick="adminSetBalance(${u.id}, ${u.balance_eur})">💶 رصيد</button>
+            <button type="button" class="btn btn-sm" onclick="adminTogglePlan(${u.id}, '${escapeHtml(u.plan)}')">⭐ خطة</button>
+            <button type="button" class="btn btn-sm btn-danger" onclick="adminToggleBan(${u.id})">${u.is_banned ? "فك الحظر" : "حظر"}</button>
+          </td>
+        </tr>
+      `).join("");
+
+      const sBody = document.getElementById("adminServersTableBody");
+      sBody.innerHTML = (res.servers || []).map(s => `
+        <tr>
+          <td class="mono">${s.id}</td>
+          <td>${escapeHtml(s.name)}</td>
+          <td>${escapeHtml(s.owner_username || s.user_id)}</td>
+          <td class="mono">${escapeHtml(s.runtime)}</td>
+          <td>${escapeHtml(s.status)}</td>
+          <td>${s.is_banned ? "محظور" : "مسموح"}</td>
+          <td><button type="button" class="btn btn-sm btn-danger" onclick="adminBanServer(${s.id})">${s.is_banned ? "إلغاء الحظر" : "حظر الخادم"}</button></td>
+        </tr>
+      `).join("");
+
+      const tBox = document.getElementById("adminTicketsList");
+      tBox.innerHTML = (res.tickets || []).map(t => `
+        <div style="border:1px solid var(--border);background:var(--panel2);border-radius:12px;padding:11px;">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <strong>#${t.id} — ${escapeHtml(t.subject)} (بواسطة: ${escapeHtml(t.owner_username || t.user_id)})</strong>
+            <span class="badge">${escapeHtml(t.status)}</span>
+          </div>
+          <p style="font-size:12px;margin:6px 0;">${escapeHtml(t.message)}</p>
+          <div style="display:flex;gap:8px;margin-top:8px;">
+            <input type="text" id="adminReplyInp_${t.id}" class="field-input" value="${escapeHtml(t.admin_reply || "")}" placeholder="اكتب رد الإدارة..." />
+            <button type="button" class="btn btn-sm btn-ok" onclick="adminReplyTicket(${t.id})">إرسال الرد</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function adminSetBalance(userId, currentBal) {
+      const val = prompt("أدخل الرصيد الجديد باليورو (€):", String(currentBal));
+      if (val === null) return;
+      const num = Number(val);
+      if (Number.isNaN(num)) { showToast("قيمة غير صالحة", true); return; }
+      const res = await apiFetch(`/api/admin/users/${userId}`, {
+        method: "POST",
+        body: JSON.stringify({ action: "set_balance", balance_eur: num })
+      });
+      if (res.ok) { showToast("تم تحديث الرصيد"); loadAdminOverview(); refreshAllData(false); }
+    }
+
+    async function adminTogglePlan(userId, currentPlan) {
+      const nextPlan = currentPlan === "PRO" ? "FREE" : "PRO";
+      const res = await apiFetch(`/api/admin/users/${userId}`, {
+        method: "POST",
+        body: JSON.stringify({ action: "set_plan", plan: nextPlan })
+      });
+      if (res.ok) { showToast("تم تغيير الخطة إلى " + nextPlan); loadAdminOverview(); refreshAllData(false); }
+    }
+
+    async function adminToggleBan(userId) {
+      const res = await apiFetch(`/api/admin/users/${userId}`, {
+        method: "POST",
+        body: JSON.stringify({ action: "toggle_ban" })
+      });
+      if (res.ok) { showToast("تم تحديث حالة الحظر"); loadAdminOverview(); }
+    }
+
+    async function adminBanServer(serverId) {
+      const res = await apiFetch(`/api/admin/servers/${serverId}/ban`, { method: "POST" });
+      if (res.ok) { showToast("تم تحديث حظر الخادم"); loadAdminOverview(); refreshAllData(false); }
+    }
+
+    async function adminReplyTicket(ticketId) {
+      const reply = document.getElementById("adminReplyInp_" + ticketId).value.trim();
+      const res = await apiFetch(`/api/admin/tickets/${ticketId}/reply`, {
+        method: "POST",
+        body: JSON.stringify({ admin_reply: reply, status: "answered" })
+      });
+      if (res.ok) { showToast("تم حفظ الرد"); loadAdminOverview(); }
+    }
+
+    function openModal(html) {
+      document.getElementById("modalCard").innerHTML = html;
+      document.getElementById("modalBackdrop").classList.add("active");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("active");
+    }
+
+    function startBackgroundPolling() {
+      stopBackgroundPolling();
+      STATE.pollTimer = setInterval(() => {
+        if (STATE.token && document.getElementById("appShell").classList.contains("active")) {
+          refreshAllData(false);
+        }
+      }, 15000);
+    }
+
+    function stopBackgroundPolling() {
+      if (STATE.pollTimer) {
+        clearInterval(STATE.pollTimer);
+        STATE.pollTimer = null;
+      }
+    }
+
+    (async function boot() {
+      const tg = window.Telegram && window.Telegram.WebApp;
+      if (tg) {
+        try {
+          tg.ready();
+          tg.expand();
+          if (tg.setHeaderColor) tg.setHeaderColor("#121212");
+          if (tg.setBackgroundColor) tg.setBackgroundColor("#090909");
+        } catch (_) {}
+      }
+
+      if (STATE.token) {
+        const probe = await apiFetch("/api/bootstrap");
+        if (probe.ok) {
+          STATE.user = probe.user;
+          STATE.catalog = probe.catalog || [];
+          STATE.runtimes = probe.runtimes || {};
+          STATE.dbEngines = probe.database_engines || {};
+          STATE.plans = probe.plans || {};
+          STATE.aiProviders = probe.ai_providers || [];
+          STATE.servers = probe.servers || [];
+          STATE.databases = probe.databases || [];
+          STATE.transactions = probe.transactions || [];
+          STATE.webOrders = probe.web_orders || [];
+          STATE.tickets = probe.tickets || [];
+          applyTheme(STATE.user.theme || "dark");
+          renderAllViews();
+          showAppShell();
+          return;
+        }
+      }
+      showAuthScreen();
+    })();
+  </script>
+</body>
+</html>
