@@ -1,3 +1,9 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+# ====================================================================
+# 🔒 Ehab Al-Houbani : @Y_20_20 |
+# ====================================================================
+
 import ast
 import atexit
 import base64
@@ -955,13 +961,6 @@ def api_order_service(user: sqlite3.Row):
     )
 
 
-@app.route("/dashboard")
-@app.route("/index.html")
-@app.route("/create", endpoint="create_dashboard_view")
-def dashboard():
-    return _serve_html_file(("index.html",))
-
-
 @app.route("/web/<order_code>", methods=["GET"])
 def serve_custom_web_order(order_code: str):
     safe_code = re.sub(r"[^A-Za-z0-9_-]", "", order_code)
@@ -970,95 +969,6 @@ def serve_custom_web_order(order_code: str):
     if index_file.exists():
         return index_file.read_text(encoding="utf-8"), 200, {"Content-Type": "text/html; charset=utf-8"}
     return f"<h3>مسار الطلب /web/{safe_code} جاهز على EHAB VPS</h3>", 200, {"Content-Type": "text/html; charset=utf-8"}
-
-
-@app.route("/srv/<slug>", methods=["GET"])
-def serve_generated_server_preview(slug: str):
-    safe_slug = re.sub(r"[^A-Za-z0-9_-]", "", slug)
-    return (
-        f"<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>{safe_slug} - EHAB VPS</title></head>"
-        f"<body style='font-family:sans-serif;background:#090909;color:#eee;padding:24px'>"
-        f"<h2>🚀 الخادم {safe_slug} نشط على EHAB VPS</h2>"
-        f"<p>المسار المولّد: <code>/srv/{safe_slug}</code></p></body></html>",
-        200,
-        {"Content-Type": "text/html; charset=utf-8"},
-    )
-
-
-@app.route("/api/register", methods=["POST"])
-@app.route("/api/auth/register", methods=["POST"])
-def api_register():
-    data = request.get_json(silent=True) or {}
-    username = (data.get("username") or "").strip().lower()
-    email = (data.get("email") or "").strip()
-    password = (data.get("password") or "").strip()
-
-    if not re.match(r"^[a-z0-9_]{3,20}$", username):
-        return jsonify({"success": False, "message": "اسم المستخدم يجب أن يكون بين 3 و 20 حرفاً (أحرف/أرقام/_)"}), 400
-    if len(password) < 6:
-        return jsonify({"success": False, "message": "كلمة المرور يجب أن تكون 6 أحرف على الأقل"}), 400
-    if username == ADMIN_USERNAME:
-        return jsonify({"success": False, "message": "لا يمكن استخدام هذا الاسم"}), 400
-
-    with lock:
-        users_json = read_json(USERS_DB)
-        if username in users_json or db_session.query(User).filter_by(username=username).first():
-            return jsonify({"success": False, "message": "اسم المستخدم مستخدم مسبقاً"}), 409
-
-        pw_hash = _hash_password(password)
-        new_user = User(
-            username=username,
-            email=email,
-            password=pw_hash,
-            is_admin=False,
-            max_servers=MAX_SERVERS_PER_USER,
-            expiry_days=365,
-            max_file_size_mb=500,
-            is_pending=False,
-            balance=2.0,
-        )
-        db_session.add(new_user)
-        try:
-            db_session.commit()
-        except Exception:
-            db_session.rollback()
-            return jsonify({"success": False, "message": "خطأ في إنشاء الحساب، حاول مرة أخرى"}), 500
-
-        users_json[username] = {
-            "username": username,
-            "email": email,
-            "password": pw_hash,
-            "password_hash": pw_hash,
-            "active": True,
-            "premium": False,
-            "role": "user",
-            "plan": "free",
-            "banned": False,
-            "balance": 2.0,
-            "extraSlots": 0,
-            "extraBackups": 0,
-            "claimsCount": 0,
-            "githubConnected": False,
-            "aiProviders": {"OpenAI": False, "Gemini": True, "Claude": False, "DeepSeek": False},
-            "createdAt": datetime.now().isoformat(),
-        }
-        write_json(USERS_DB, users_json)
-        set_user_balance(username, 2.0)
-
-        user_dir = os.path.join(USERS_DIR, username)
-        os.makedirs(user_dir, exist_ok=True)
-        os.makedirs(os.path.join(user_dir, "SERVERS"), exist_ok=True)
-
-        create_user_server(
-            username,
-            f"{username}-bot",
-            "python",
-            main_file="main.py",
-            code=f"# مرحباً {username} في EHAB VPS\nprint('تم تشغيل سيرفرك المجاني بنجاح ✅')\n",
-            description="سيرفر مجاني تلقائي عند إنشاء الحساب · 1000 جيجا",
-        )
-
-    return jsonify({"success": True, "message": "تم إنشاء الحساب بنجاح", "username": username})
 
 
 @app.route("/srv/<slug>", methods=["GET"])
